@@ -29,8 +29,8 @@ android {
         applicationId = "com.example.gym"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
     packaging {
         resources {
@@ -46,5 +46,29 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+val apkFileProvider = layout.buildDirectory.file("outputs/apk/release/androidApp-release.apk")
+val destFileProvider = layout.buildDirectory.file("outputs/apk/release/IronPulse-v1.0.1.apk")
+
+tasks.register("renameReleaseApk") {
+    val srcProvider = apkFileProvider
+    val dstProvider = destFileProvider
+    doLast {
+        val src = srcProvider.get().asFile
+        val dst = dstProvider.get().asFile
+        if (src.exists()) {
+            src.copyTo(dst, overwrite = true)
+            println("APK copied and renamed to: ${dst.absolutePath}")
+        } else {
+            println("Warning: Release APK not found at ${src.absolutePath}")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "assembleRelease") {
+        finalizedBy("renameReleaseApk")
     }
 }

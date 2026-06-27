@@ -567,7 +567,7 @@ fun SettingsScreen(
             item {
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    text = "GymApp 1.0 — KMP",
+                    text = "Iron Pulse 1.0.1 — KMP",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth()
