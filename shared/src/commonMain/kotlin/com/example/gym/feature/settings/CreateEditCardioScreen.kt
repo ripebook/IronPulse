@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.gym.core.components.ResponsiveContainer
 import com.example.gym.core.theme.*
 import com.example.gym.domain.model.CardioExerciseType
 import org.koin.compose.viewmodel.koinViewModel
@@ -89,23 +90,26 @@ fun CreateEditCardioScreen(
             )
         }
     ) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .imePadding()
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
-            ) {
+        ResponsiveContainer(
+            modifier = Modifier.padding(paddingValues),
+            horizontalPaddingEnabled = false
+        ) {
+            if (uiState.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .imePadding()
+                        .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 100.dp)
+                ) {
                 item {
                     Spacer(Modifier.height(16.dp))
 
@@ -174,6 +178,7 @@ fun CreateEditCardioScreen(
             }
         }
     }
+}
 }
 
 @Composable

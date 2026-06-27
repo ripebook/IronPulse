@@ -2,6 +2,8 @@ package com.example.gym.feature.strength
 
 import com.example.gym.core.util.LocalStrings
 import com.example.gym.core.util.Strings
+import androidx.compose.ui.platform.LocalDensity
+import com.example.gym.core.components.ResponsiveContainer
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gym.core.theme.*
@@ -148,11 +151,14 @@ fun StrengthWorkoutScreen(
                 )
             }
         ) { paddingValues ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
+            ResponsiveContainer(
+                modifier = Modifier.padding(paddingValues),
+                horizontalPaddingEnabled = false
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                ) {
                 routine?.let {
                     val isDayChangeEnabled = uiState.setStatuses.values.all { it.isEmpty() }
                     DayNavigator(
@@ -202,7 +208,7 @@ fun StrengthWorkoutScreen(
                 MoodFaceIndicator(
                     progress = routineProgress,
                     hasAnyProcessed = hasAnyProcessed,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding)
                 )
 
                 Spacer(Modifier.height(16.dp))
@@ -224,7 +230,7 @@ fun StrengthWorkoutScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         contentPadding = PaddingValues(vertical = 16.dp)
                     ) {
@@ -319,6 +325,7 @@ fun StrengthWorkoutScreen(
                     }
                 }
             }
+        }
         }
 
         if (showExitDialog) {
@@ -628,7 +635,9 @@ private fun SupersetCard(
                             text = firstExercise.name,
                             style = MaterialTheme.typography.titleMedium,
                             color = if (isFirstAllSkipped) GymBlue.copy(alpha = 0.6f) else TextPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (firstExercise.notes.isNotEmpty()) {
                             Spacer(Modifier.height(2.dp))
@@ -710,7 +719,9 @@ private fun SupersetCard(
                             text = exercise.name,
                             style = MaterialTheme.typography.titleMedium,
                             color = if (isExerciseAllSkipped) GymBlue.copy(alpha = 0.6f) else TextPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (exercise.notes.isNotEmpty()) {
                             Spacer(Modifier.height(2.dp))
@@ -806,7 +817,9 @@ private fun DropSetCard(
                         text = exercise.name,
                         style = MaterialTheme.typography.titleMedium,
                         color = if (isAllSkipped) GymBlue.copy(alpha = 0.6f) else TextPrimary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (exercise.notes.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
@@ -902,7 +915,9 @@ private fun ExerciseCard(
                         text = exercise.name,
                         style = MaterialTheme.typography.titleMedium,
                         color = TextPrimary,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                     if (exercise.notes.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
@@ -1281,7 +1296,9 @@ private fun TimedExerciseCard(
                             text = exercise.name,
                             style = MaterialTheme.typography.titleMedium,
                             color = if (isAllSkipped) GymBlue.copy(alpha = 0.6f) else TextPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (exercise.notes.isNotEmpty()) {
                             Spacer(Modifier.height(2.dp))
@@ -1484,12 +1501,21 @@ private fun TimedExerciseCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "$secondsRemaining",
-                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp),
-                        color = stateColor,
-                        fontWeight = FontWeight.Black
-                    )
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val maxFontSize = with(LocalDensity.current) {
+                            (maxWidth * 0.35f).toSp()
+                        }
+                        val timerFontSize = if (maxFontSize.value < 72f) maxFontSize else 72.sp
+                        Text(
+                            text = "$secondsRemaining",
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = timerFontSize),
+                            color = stateColor,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
                     Text(
                         text = "segundos restantes",
                         style = MaterialTheme.typography.bodyMedium,

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gym.core.theme.*
+import com.example.gym.core.components.ResponsiveContainer
 import com.example.gym.domain.model.CardioRoutine
 import com.example.gym.domain.model.Routine
 import com.example.gym.feature.dashboard.components.BodyHeatMap
@@ -76,13 +77,16 @@ fun DashboardScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp)
+        ResponsiveContainer(
+            modifier = Modifier.padding(paddingValues),
+            horizontalPaddingEnabled = false
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding)
+            ) {
             Spacer(Modifier.height(16.dp))
 
             GreetingSection(userName = uiState.userName, strings = strings)
@@ -127,6 +131,8 @@ fun DashboardScreen(
         }
     }
 }
+}
+
 
 @Composable
 private fun GreetingSection(userName: String, strings: com.example.gym.core.util.Strings) {
@@ -229,7 +235,7 @@ private fun StatCard(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary,
-                fontSize = 8.sp
+                fontSize = 8.sp.toNonScalingSp()
             )
         }
     }

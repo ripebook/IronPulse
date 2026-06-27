@@ -19,8 +19,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gym.core.theme.*
+import com.example.gym.core.components.ResponsiveContainer
 import com.example.gym.domain.model.RoutineType
 import com.example.gym.domain.model.WorkoutSession
 import com.example.gym.domain.model.SetStatus
@@ -51,13 +53,16 @@ fun CalendarScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize()
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp)
+        ResponsiveContainer(
+            modifier = Modifier.padding(paddingValues),
+            horizontalPaddingEnabled = false
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding)
+            ) {
             Spacer(Modifier.height(16.dp))
 
             Text(
@@ -90,7 +95,9 @@ fun CalendarScreen(
                     text = "${getMonthName(uiState.currentMonth, strings)} ${uiState.currentYear}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 IconButton(onClick = { viewModel.nextMonth() }) {
                     Icon(
@@ -168,6 +175,7 @@ fun CalendarScreen(
             Spacer(modifier = Modifier.navigationBarsPadding().height(100.dp))
         }
     }
+}
 }
 
 fun getMonthName(month: Int, strings: Strings): String = when (month) {

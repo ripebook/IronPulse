@@ -3,6 +3,7 @@ package com.example.gym.feature.settings
 import com.example.gym.core.util.LocalStrings
 import com.example.gym.core.util.Strings
 import com.example.gym.domain.model.toLocalizedName
+import com.example.gym.core.components.ResponsiveContainer
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -95,29 +96,32 @@ fun CreateEditRoutineScreen(
             )
         }
     ) { paddingValues ->
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-        } else {
-            val currentDayIndex = uiState.selectedDayIndex
-            val currentDay = uiState.days.getOrNull(currentDayIndex)
-            val groupedItems = remember(currentDay?.exercises) {
-                groupExercises(currentDay?.exercises ?: emptyList())
-            }
+        ResponsiveContainer(
+            modifier = Modifier.padding(paddingValues),
+            horizontalPaddingEnabled = false
+        ) {
+            if (uiState.isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                val currentDayIndex = uiState.selectedDayIndex
+                val currentDay = uiState.days.getOrNull(currentDayIndex)
+                val groupedItems = remember(currentDay?.exercises) {
+                    groupExercises(currentDay?.exercises ?: emptyList())
+                }
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .imePadding()
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(bottom = 100.dp)
-            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .imePadding()
+                        .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 100.dp)
+                ) {
                 item {
                     Spacer(Modifier.height(16.dp))
 
@@ -285,6 +289,7 @@ fun CreateEditRoutineScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

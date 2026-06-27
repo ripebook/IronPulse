@@ -91,9 +91,10 @@ fun GymBottomBar(
         localizedNavItems.indexOfFirst { it.screen.route == currentRoute }.coerceAtLeast(0)
     }
 
+    val dimensions = LocalGymDimensions.current
     Surface(
         modifier = modifier
-            .widthIn(max = 280.dp) 
+            .widthIn(max = dimensions.bottomBarMaxWidth) 
             .padding(bottom = 16.dp)
             .navigationBarsPadding(),
         shape = androidx.compose.ui.graphics.RectangleShape,
@@ -238,7 +239,7 @@ fun RowScope.BottomNavItemButton(
         Text(
             text = item.label,
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
+            fontSize = 9.sp.toNonScalingSp(),
             color = contentColor,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1

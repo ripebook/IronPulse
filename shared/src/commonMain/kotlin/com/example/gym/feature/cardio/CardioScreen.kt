@@ -2,6 +2,8 @@ package com.example.gym.feature.cardio
 
 import com.example.gym.core.util.LocalStrings
 import com.example.gym.core.util.Strings
+import androidx.compose.ui.platform.LocalDensity
+import com.example.gym.core.components.ResponsiveContainer
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -103,62 +105,65 @@ private fun CardioSelectionContent(
             )
         }
     ) { paddingValues ->
-        if (isLoading) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-            }
-        } else {
-            if (routines.isEmpty()) {
+        ResponsiveContainer(
+            modifier = Modifier.padding(paddingValues),
+            horizontalPaddingEnabled = false
+        ) {
+            if (isLoading) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(horizontal = 24.dp),
+                    modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.DirectionsRun,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = if (strings is Strings.English) "You don't have cardio routines" else "No tienes rutinas de cardio",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = if (strings is Strings.English) "Go to Settings to create or import cardio routines." else "Ve a Ajustes para crear o importar rutinas de cardio.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(vertical = 16.dp)
-                ) {
-                    items(routines, key = { routine -> routine.id }) { routine ->
-                        CardioRoutineCard(
-                            routine = routine,
-                            onClick = { onSelectRoutine(routine.id) }
-                        )
+                if (routines.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.DirectionsRun,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = if (strings is Strings.English) "You don't have cardio routines" else "No tienes rutinas de cardio",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (strings is Strings.English) "Go to Settings to create or import cardio routines." else "Ve a Ajustes para crear o importar rutinas de cardio.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        contentPadding = PaddingValues(vertical = 16.dp)
+                    ) {
+                        items(routines, key = { routine -> routine.id }) { routine ->
+                            CardioRoutineCard(
+                                routine = routine,
+                                onClick = { onSelectRoutine(routine.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -284,16 +289,19 @@ private fun CardioWorkoutContent(
             )
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+        ResponsiveContainer(
+            modifier = Modifier.padding(paddingValues),
+            horizontalPaddingEnabled = false
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding)
+                    .padding(bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
             Spacer(Modifier.height(8.dp))
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -323,7 +331,7 @@ private fun CardioWorkoutContent(
 
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(220.dp)
+                modifier = Modifier.size(LocalGymDimensions.current.circularTimerSize)
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val strokeWidth = 12.dp.toPx()
@@ -356,12 +364,22 @@ private fun CardioWorkoutContent(
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = formatDuration(uiState.remainingSeconds),
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth(0.8f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val maxFontSize = with(LocalDensity.current) {
+                            (maxWidth * 0.28f).toSp()
+                        }
+                        val baseFontSize = MaterialTheme.typography.displayMedium.fontSize
+                        val timerFontSize = if (maxFontSize.value < baseFontSize.value) maxFontSize else baseFontSize
+                        Text(
+                            text = formatDuration(uiState.remainingSeconds),
+                            style = MaterialTheme.typography.displayMedium.copy(fontSize = timerFontSize),
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                    }
                     Text(
                         text = "${if (strings is Strings.English) "OF" else "DE"} ${formatDuration(currentExercise?.durationSeconds ?: 0)}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -557,6 +575,8 @@ private fun CardioWorkoutContent(
         )
     }
 }
+}
+
 
 @Composable
 private fun CardioFinishedContent(
@@ -564,49 +584,54 @@ private fun CardioFinishedContent(
     onDone: () -> Unit
 ) {
     val strings = LocalStrings.current
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
+    val dimensions = LocalGymDimensions.current
+    ResponsiveContainer(
+        horizontalPaddingEnabled = false
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(32.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.CheckCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(64.dp)
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = if (strings is Strings.English) "Routine Completed" else "Rutina Completada",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = routineName,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(32.dp))
-            Button(
-                onClick = onDone,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = androidx.compose.ui.graphics.RectangleShape,
-                border = BorderStroke(1.dp, GymGreen),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = DarkSurface,
-                    contentColor = GymGreen
-                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(dimensions.spacingLarge)
             ) {
-                Text(if (strings is Strings.English) "BACK TO HOME" else "VOLVER AL INICIO", fontWeight = FontWeight.Bold)
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(64.dp)
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = if (strings is Strings.English) "Routine Completed" else "Rutina Completada",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = routineName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(32.dp))
+                Button(
+                    onClick = onDone,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    border = BorderStroke(1.dp, GymGreen),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DarkSurface,
+                        contentColor = GymGreen
+                    )
+                ) {
+                    Text(if (strings is Strings.English) "BACK TO HOME" else "VOLVER AL INICIO", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

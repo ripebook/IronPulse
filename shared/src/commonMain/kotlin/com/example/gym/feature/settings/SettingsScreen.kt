@@ -24,6 +24,8 @@ import com.example.gym.core.util.rememberFileSaverLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.gym.core.components.ResponsiveContainer
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.example.gym.domain.model.CardioRoutine
@@ -110,12 +112,15 @@ fun SettingsScreen(
         Scaffold(
             modifier = Modifier.fillMaxSize()
         ) { paddingValues ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 20.dp),
+            ResponsiveContainer(
+                modifier = Modifier.padding(paddingValues),
+                horizontalPaddingEnabled = false
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = LocalGymDimensions.current.screenHorizontalPadding),
             contentPadding = PaddingValues(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -571,6 +576,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.navigationBarsPadding().height(100.dp))
             }
         }
+        }
     }
 
     FloatingNotification(
@@ -627,7 +633,9 @@ private fun RoutineSettingsCard(
                 Text(
                     text = routine.name,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${routine.days.size} días · $totalExercises ejerc.",
@@ -715,7 +723,9 @@ private fun CardioRoutineSettingsCard(
                 Text(
                     text = routine.name,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "$totalExercises intervalos · Duración: ${totalDurationMin}m",

@@ -37,6 +37,7 @@ fun BodyHeatMap(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalStrings.current
+    val dimensions = LocalGymDimensions.current
     val borderColor = if (isShowingRecovery) CardioRed.copy(alpha = 0.4f) else GymBlue.copy(alpha = 0.4f)
     
     Card(
@@ -88,7 +89,7 @@ fun BodyHeatMap(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp),
+                    .height(dimensions.heatMapSilhouetteHeight + 24.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -104,10 +105,10 @@ fun BodyHeatMap(
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 8.sp,
+                            fontSize = 8.sp.toNonScalingSp(),
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
-                        Box(modifier = Modifier.width(90.dp).height(180.dp)) {
+                        Box(modifier = Modifier.width(dimensions.heatMapSilhouetteWidth).height(dimensions.heatMapSilhouetteHeight)) {
                             BodySilhouette(
                                 isFront = true,
                                 muscleStatus = muscleStatus,
@@ -130,10 +131,10 @@ fun BodyHeatMap(
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 8.sp,
+                            fontSize = 8.sp.toNonScalingSp(),
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
-                        Box(modifier = Modifier.width(90.dp).height(180.dp)) {
+                        Box(modifier = Modifier.width(dimensions.heatMapSilhouetteWidth).height(dimensions.heatMapSilhouetteHeight)) {
                             BodySilhouette(
                                 isFront = false,
                                 muscleStatus = muscleStatus,
@@ -170,7 +171,7 @@ private fun GuideIndicator(color: Color, text: String) {
         )
         Text(
             text = text,
-            fontSize = 9.sp,
+            fontSize = 9.sp.toNonScalingSp(),
             color = TextPrimary,
             fontWeight = FontWeight.SemiBold
         )
@@ -356,14 +357,14 @@ private fun MuscleStatusList(
                                     fontWeight = FontWeight.Bold,
                                     color = if (isTrainedOrPlanned) TextPrimary else TextSecondary.copy(alpha = 0.5f),
                                     maxLines = 1,
-                                    fontSize = 10.sp
+                                    fontSize = 10.sp.toNonScalingSp()
                                 )
                             }
                             Text(
                                 text = statusText.uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = dotColor.copy(alpha = 0.8f),
-                                fontSize = 7.sp,
+                                fontSize = 7.sp.toNonScalingSp(),
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(start = 9.dp)
                             )
