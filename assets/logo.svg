@@ -1,0 +1,21 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="green-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00FF66" />
+      <stop offset="100%" stop-color="#00A86B" />
+    </linearGradient>
+  </defs>
+  
+  <g transform="translate(25.6, 25.6) scale(0.9)">
+    <!-- Left Plates -->
+    <rect x="75" y="166" width="36" height="180" rx="14" fill="url(#green-grad)" />
+    <rect x="123" y="196" width="28" height="120" rx="10" fill="url(#green-grad)" />
+    
+    <!-- Right Plates -->
+    <rect x="361" y="196" width="28" height="120" rx="10" fill="url(#green-grad)" />
+    <rect x="401" y="166" width="36" height="180" rx="14" fill="url(#green-grad)" />
+    
+    <!-- ECG Dumbbell Bar (Pulse) -->
+    <path d="M151 256H198L212 215L230 310L256 162L282 350L298 234L312 256H361" stroke="url(#green-grad)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

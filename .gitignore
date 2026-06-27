@@ -1,0 +1,45 @@
+# Gradle and Kotlin Multiplatform
+.gradle/
+build/
+**/build/
+!src/**/build/
+.kotlin/
+*.iml
+*.ipr
+*.iws
+
+# Android Studio / IntelliJ IDEA
+.idea/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aar
+
+# macOS
+.DS_Store
+
+# iOS / Xcode
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspective3
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+DerivedData/
+xcuserdata/
+*.app
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Node / JS (just in case)
+node_modules/
+
+# Logs
+*.log
+
+# GitHub Workflows
+.github/

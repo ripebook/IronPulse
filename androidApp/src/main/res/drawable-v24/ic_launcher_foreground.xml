@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Group scaled and centered to fit perfectly within adaptive icon safe zone -->
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.65"
+        android:scaleY="0.65">
+        
+        <!-- 2. Dumbbell Left Plates -->
+        <!-- Outer Plate -->
+        <path
+            android:pathData="M 89,166 h 8 a 14,14 0 0 1 14,14 v 152 a 14,14 0 0 1 -14,14 h -8 a 14,14 0 0 1 -14,-14 v -152 a 14,14 0 0 1 14,-14 z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="0.0"
+                    android:startY="0.0"
+                    android:endX="512.0"
+                    android:endY="512.0"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FF00FF66" />
+                    <item android:offset="1.0" android:color="#FF00A86B" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- Inner Plate -->
+        <path
+            android:pathData="M 133,196 h 8 a 10,10 0 0 1 10,10 v 100 a 10,10 0 0 1 -10,10 h -8 a 10,10 0 0 1 -10,-10 v -100 a 10,10 0 0 1 10,-10 z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="0.0"
+                    android:startY="0.0"
+                    android:endX="512.0"
+                    android:endY="512.0"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FF00FF66" />
+                    <item android:offset="1.0" android:color="#FF00A86B" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 3. Dumbbell Right Plates -->
+        <!-- Inner Plate -->
+        <path
+            android:pathData="M 371,196 h 8 a 10,10 0 0 1 10,10 v 100 a 10,10 0 0 1 -10,10 h -8 a 10,10 0 0 1 -10,-10 v -100 a 10,10 0 0 1 10,-10 z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="0.0"
+                    android:startY="0.0"
+                    android:endX="512.0"
+                    android:endY="512.0"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FF00FF66" />
+                    <item android:offset="1.0" android:color="#FF00A86B" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- Outer Plate -->
+        <path
+            android:pathData="M 415,166 h 8 a 14,14 0 0 1 14,14 v 152 a 14,14 0 0 1 -14,14 h -8 a 14,14 0 0 1 -14,-14 v -152 a 14,14 0 0 1 14,-14 z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="0.0"
+                    android:startY="0.0"
+                    android:endX="512.0"
+                    android:endY="512.0"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FF00FF66" />
+                    <item android:offset="1.0" android:color="#FF00A86B" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 4. ECG Dumbbell Bar (Pulse) -->
+        <path
+            android:pathData="M 151,256 H 198 L 212,215 L 230,310 L 256,162 L 282,350 L 298,234 L 312,256 H 361"
+            android:strokeWidth="20"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="0.0"
+                    android:startY="0.0"
+                    android:endX="512.0"
+                    android:endY="512.0"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FF00FF66" />
+                    <item android:offset="1.0" android:color="#FF00A86B" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+    </group>
+
+</vector>
