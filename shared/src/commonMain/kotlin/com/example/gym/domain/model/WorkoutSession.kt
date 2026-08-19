@@ -13,7 +13,9 @@ data class SetDetail(
 @Serializable
 data class WorkoutSession(
     val id: String,
+    val sessionId: String = "",
     val routineId: String,
+    val dayId: String = "",
     val routineName: String,
     val type: RoutineType,
     val date: Long,
@@ -25,4 +27,7 @@ data class WorkoutSession(
     val notes: String = "",
     val muscleSetCounts: Map<MuscleGroup, Int> = emptyMap(),
     val setDetails: List<SetDetail> = emptyList()
-)
+) {
+    val stableSessionId: String
+        get() = sessionId.ifBlank { id }
+}

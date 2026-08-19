@@ -1,37 +1,38 @@
 package com.example.gym
 
 import android.os.Bundle
-import android.os.Build
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.example.gym.core.navigation.WorkoutLaunchRequest
+import com.example.gym.core.util.TimerNotificationManager
+import com.example.gym.di.initKoin
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
-            }
-        }
+        handleWorkoutIntent(intent)
 
         setContent {
             App()
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        try {
-            val manager = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-            manager.cancel(1002) // TimerNotificationManager.NOTIFICATION_COMPLETED_ID
-        } catch (e: Exception) {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWorkoutIntent(intent)
+    }
+
+    private fun handleWorkoutIntent(intent: Intent?) {
+        intent?.getStringExtra(TimerNotificationManager.EXTRA_SESSION_ID)?.let {
+            WorkoutLaunchRequest.open(it)
         }
     }
 }
@@ -39,5 +40,6 @@ class MainActivity : ComponentActivity() {
 @Preview
 @Composable
 fun AppAndroidPreview() {
+    initKoin()
     App()
 }

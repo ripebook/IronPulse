@@ -20,16 +20,17 @@ actual fun getYearAndMonth(epochMillis: Long): Pair<Int, Int> {
 
 actual fun getDaysInMonth(year: Int, month: Int): Int {
     val calendar = java.util.Calendar.getInstance()
-    calendar.set(java.util.Calendar.YEAR, year)
-    calendar.set(java.util.Calendar.MONTH, month - 1)
+    calendar.clear()
+    calendar.set(year, month.coerceIn(1, 12) - 1, 1)
     return calendar.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
 }
 
 actual fun getDayOfWeek(year: Int, month: Int, day: Int): Int {
     val calendar = java.util.Calendar.getInstance()
-    calendar.set(java.util.Calendar.YEAR, year)
-    calendar.set(java.util.Calendar.MONTH, month - 1)
-    calendar.set(java.util.Calendar.DAY_OF_MONTH, day)
+    calendar.clear()
+    val safeMonth = month.coerceIn(1, 12)
+    val safeDay = day.coerceIn(1, getDaysInMonth(year, safeMonth))
+    calendar.set(year, safeMonth - 1, safeDay)
     val dayOfWeek = calendar.get(java.util.Calendar.DAY_OF_WEEK)
     return when (dayOfWeek) {
         java.util.Calendar.MONDAY -> 1
@@ -45,12 +46,10 @@ actual fun getDayOfWeek(year: Int, month: Int, day: Int): Int {
 
 actual fun getEpochMillisForDay(year: Int, month: Int, day: Int): Long {
     val calendar = java.util.Calendar.getInstance()
-    calendar.set(java.util.Calendar.YEAR, year)
-    calendar.set(java.util.Calendar.MONTH, month - 1)
-    calendar.set(java.util.Calendar.DAY_OF_MONTH, day)
-    calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
-    calendar.set(java.util.Calendar.MINUTE, 0)
-    calendar.set(java.util.Calendar.SECOND, 0)
+    calendar.clear()
+    val safeMonth = month.coerceIn(1, 12)
+    val safeDay = day.coerceIn(1, getDaysInMonth(year, safeMonth))
+    calendar.set(year, safeMonth - 1, safeDay, 0, 0, 0)
     calendar.set(java.util.Calendar.MILLISECOND, 0)
     return calendar.timeInMillis
 }

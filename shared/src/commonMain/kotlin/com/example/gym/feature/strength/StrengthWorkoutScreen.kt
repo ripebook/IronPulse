@@ -52,11 +52,17 @@ import com.example.gym.domain.model.ExerciseSet
 import com.example.gym.domain.model.toSpanishName
 import com.example.gym.domain.model.MuscleGroup
 import com.example.gym.domain.model.SetStatus
+import com.example.gym.domain.model.summarizeStrengthWorkout
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import com.example.gym.feature.dashboard.components.BodyHighlightSilhouette
 import com.example.gym.core.util.BackHandler
 import com.example.gym.core.util.formatDuration
+import com.example.gym.core.util.KeepScreenOn
+import com.example.gym.core.util.getStringData
+import com.example.gym.core.util.saveStringDataAtomically
+import com.example.gym.core.util.rememberTimerNotificationPermissionController
+import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,7 +80,31 @@ fun StrengthWorkoutScreen(
         viewModel.loadRoutine(routineId)
     }
 
+    LaunchedEffect(viewModel) {
+        while (true) {
+            viewModel.refreshTimerDisplay()
+            delay(1_000L)
+        }
+    }
+
     var showExitDialog by remember { mutableStateOf(false) }
+    val notificationPermission = rememberTimerNotificationPermissionController()
+    var permissionExplained by remember {
+        mutableStateOf(getStringData("timer_notification_permission_explained") == "true")
+    }
+    var pendingTimerAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val runWithTimerPermission: ((() -> Unit) -> Unit) = { action ->
+        if (notificationPermission.permissionRequired && !permissionExplained) {
+            pendingTimerAction = action
+        } else {
+            action()
+        }
+    }
+
+    KeepScreenOn(
+        uiState.isRestTimerRunning ||
+            uiState.activeTimedExerciseId != null && !uiState.isTimedExercisePaused
+    )
 
     BackHandler(enabled = true) {
         if (uiState.isFinished) {
@@ -89,28 +119,76 @@ fun StrengthWorkoutScreen(
     val routine = uiState.routine
     val currentDay = routine?.days?.getOrNull(uiState.currentDayIndex)
 
-    if (uiState.isFinished) {
-        val totalSetsCount = currentDay?.exercises?.sumOf { it.sets.size } ?: 0
-        var completedSetsCount = 0
-        var partialSetsCount = 0
-        var skippedSetsCount = 0
-        currentDay?.exercises?.forEach { ex ->
-            val statuses = uiState.setStatuses[ex.id] ?: emptyMap()
-            ex.sets.forEach { set ->
-                when (statuses[set.setNumber]) {
-                    SetStatus.COMPLETED -> completedSetsCount++
-                    SetStatus.PARTIAL -> partialSetsCount++
-                    SetStatus.SKIPPED, null -> skippedSetsCount++
+    if (uiState.replacementRequired) {
+        AlertDialog(
+            onDismissRequest = {
+                viewModel.dismissReplacement()
+                onBack()
+            },
+            title = { Text(if (strings is Strings.English) "Replace active workout?" else "¿Reemplazar entrenamiento activo?") },
+            text = {
+                Text(
+                    if (strings is Strings.English) {
+                        "Starting this routine will discard the active workout and its timer."
+                    } else {
+                        "Iniciar esta rutina descartará el entrenamiento activo y su temporizador."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmReplacement) {
+                    Text(if (strings is Strings.English) "Replace" else "Reemplazar", color = CardioRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    viewModel.dismissReplacement()
+                    onBack()
+                }) {
+                    Text(strings.cancelButton)
                 }
             }
+        )
+        return
+    }
+
+    if (uiState.persistenceError != null) {
+        AlertDialog(
+            onDismissRequest = onBack,
+            title = { Text(if (strings is Strings.English) "Workout not saved" else "No se guardó el entrenamiento") },
+            text = {
+                Text(
+                    if (strings is Strings.English) {
+                        "Your progress is still available. Retry saving now or return home and try again later."
+                    } else {
+                        "Tu progreso sigue disponible. Reintenta guardarlo ahora o vuelve a Inicio para intentarlo después."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::retryCompletion) {
+                    Text(if (strings is Strings.English) "Retry" else "Reintentar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onBack) {
+                    Text(if (strings is Strings.English) "Later" else "Después")
+                }
+            }
+        )
+    }
+
+    if (uiState.isFinished) {
+        val summary = remember(routine, uiState.currentDayIndex, uiState.setStatuses) {
+            routine?.let { summarizeStrengthWorkout(it, uiState.currentDayIndex, uiState.setStatuses) }
         }
         StrengthFinishedContent(
             routineName = routine?.name ?: "",
             dayName = currentDay?.name ?: "",
-            completedSetsCount = completedSetsCount,
-            partialSetsCount = partialSetsCount,
-            skippedSetsCount = skippedSetsCount,
-            totalSetsCount = totalSetsCount,
+            completedSetsCount = summary?.setsCompleted ?: 0,
+            partialSetsCount = summary?.setsPartial ?: 0,
+            skippedSetsCount = summary?.setsSkipped ?: 0,
+            totalSetsCount = summary?.totalSets ?: 0,
             onDone = onBack
         )
     } else {
@@ -173,7 +251,7 @@ fun StrengthWorkoutScreen(
                 }
 
                 val routineProgress = remember(uiState.setStatuses, currentDay) {
-                    if (currentDay == null || routine == null) 0f
+                    if (currentDay == null) 0f
                     else {
                         val exercises = currentDay.exercises
                         val totalSets = exercises.sumOf { it.sets.size }
@@ -188,7 +266,7 @@ fun StrengthWorkoutScreen(
                                         SetStatus.COMPLETED -> 1.0f
                                         SetStatus.PARTIAL -> 0.5f
                                         SetStatus.SKIPPED -> 0.0f
-                                        null -> 1.0f
+                                        null -> 0.0f
                                     }
                                     totalScore += score
                                 }
@@ -254,7 +332,7 @@ fun StrengthWorkoutScreen(
                                             setStatuses = exerciseStatuses,
                                             showBodyHighlight = uiState.showBodyHighlight,
                                             uiState = uiState,
-                                            onStart = { viewModel.startTimedExercise(exercise.id) },
+                                            onStart = { runWithTimerPermission { viewModel.startTimedExercise(exercise.id) } },
                                             onStop = { viewModel.stopTimedExercise() },
                                             onPause = { viewModel.pauseTimedExercise() },
                                             onResume = { viewModel.resumeTimedExercise() },
@@ -268,14 +346,14 @@ fun StrengthWorkoutScreen(
                                             showBodyHighlight = uiState.showBodyHighlight,
                                             onSetToggle = { setNum ->
                                                 if (!exerciseStatuses.containsKey(setNum)) {
-                                                    viewModel.completeSet(exercise.id, setNum)
+                                                    runWithTimerPermission { viewModel.completeSet(exercise.id, setNum) }
                                                 }
                                             },
                                             onSetReset = { setNum ->
                                                 viewModel.uncompleteSet(exercise.id, setNum)
                                             },
                                             onSetStatusChange = { setNum, newStatus ->
-                                                viewModel.markSetStatus(exercise.id, setNum, newStatus)
+                                                runWithTimerPermission { viewModel.markSetStatus(exercise.id, setNum, newStatus) }
                                             }
                                         )
                                     } else {
@@ -286,14 +364,14 @@ fun StrengthWorkoutScreen(
                                             showBodyHighlight = uiState.showBodyHighlight,
                                             onSetToggle = { setNum ->
                                                 if (!exerciseStatuses.containsKey(setNum)) {
-                                                    viewModel.completeSet(exercise.id, setNum)
+                                                    runWithTimerPermission { viewModel.completeSet(exercise.id, setNum) }
                                                 }
                                             },
                                             onSetReset = { setNum ->
                                                 viewModel.uncompleteSet(exercise.id, setNum)
                                             },
                                             onSetStatusChange = { setNum, newStatus ->
-                                                viewModel.markSetStatus(exercise.id, setNum, newStatus)
+                                                runWithTimerPermission { viewModel.markSetStatus(exercise.id, setNum, newStatus) }
                                             }
                                         )
                                     }
@@ -309,14 +387,14 @@ fun StrengthWorkoutScreen(
                                         onSetToggle = { exerciseId, setNum ->
                                             val statuses = uiState.setStatuses[exerciseId] ?: emptyMap()
                                             if (!statuses.containsKey(setNum)) {
-                                                viewModel.completeSet(exerciseId, setNum)
+                                                runWithTimerPermission { viewModel.completeSet(exerciseId, setNum) }
                                             }
                                         },
                                         onSetReset = { exerciseId, setNum ->
                                             viewModel.uncompleteSet(exerciseId, setNum)
                                         },
                                         onSetStatusChange = { exerciseId, setNum, newStatus ->
-                                            viewModel.markSetStatus(exerciseId, setNum, newStatus)
+                                            runWithTimerPermission { viewModel.markSetStatus(exerciseId, setNum, newStatus) }
                                         }
                                     )
                                 }
@@ -336,6 +414,7 @@ fun StrengthWorkoutScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         showExitDialog = false
+                        viewModel.discardWorkout()
                         onBack()
                     }) {
                         Text(strings.exitButton, color = CardioRed)
@@ -344,6 +423,50 @@ fun StrengthWorkoutScreen(
                 dismissButton = {
                     TextButton(onClick = { showExitDialog = false }) {
                         Text(strings.cancelButton)
+                    }
+                }
+            )
+        }
+
+        if (pendingTimerAction != null) {
+            AlertDialog(
+                onDismissRequest = {
+                    permissionExplained = true
+                    saveStringDataAtomically("timer_notification_permission_explained", "true")
+                    pendingTimerAction?.invoke()
+                    pendingTimerAction = null
+                },
+                title = {
+                    Text(if (strings is Strings.English) "Timer notifications" else "Notificaciones del temporizador")
+                },
+                text = {
+                    Text(
+                        if (strings is Strings.English) {
+                            "Allow notifications so IronPulse can show the active timer and alert you when it finishes in the background."
+                        } else {
+                            "Permite las notificaciones para ver el temporizador activo y recibir el aviso cuando termine en segundo plano."
+                        }
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        permissionExplained = true
+                        saveStringDataAtomically("timer_notification_permission_explained", "true")
+                        notificationPermission.requestPermission()
+                        pendingTimerAction?.invoke()
+                        pendingTimerAction = null
+                    }) {
+                        Text(if (strings is Strings.English) "Continue" else "Continuar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        permissionExplained = true
+                        saveStringDataAtomically("timer_notification_permission_explained", "true")
+                        pendingTimerAction?.invoke()
+                        pendingTimerAction = null
+                    }) {
+                        Text(if (strings is Strings.English) "Not now" else "Ahora no")
                     }
                 }
             )

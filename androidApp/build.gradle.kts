@@ -1,5 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val ironPulseVersionCode = providers.gradleProperty("ironPulse.versionCode").get().toInt()
+val ironPulseVersionName = providers.gradleProperty("ironPulse.versionName").get()
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
@@ -29,8 +32,8 @@ android {
         applicationId = "com.example.gym"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = ironPulseVersionCode
+        versionName = ironPulseVersionName
     }
     packaging {
         resources {
@@ -40,7 +43,6 @@ android {
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -49,20 +51,24 @@ android {
     }
 }
 
-val apkFileProvider = layout.buildDirectory.file("outputs/apk/release/androidApp-release.apk")
-val destFileProvider = layout.buildDirectory.file("outputs/apk/release/IronPulse-v1.0.1.apk")
+val releaseOutputDirectory = layout.buildDirectory.dir("outputs/apk/release")
+val destFileProvider = layout.buildDirectory.file("outputs/apk/release/IronPulse-v$ironPulseVersionName.apk")
 
 tasks.register("renameReleaseApk") {
-    val srcProvider = apkFileProvider
+    val outputDirectoryProvider = releaseOutputDirectory
     val dstProvider = destFileProvider
     doLast {
-        val src = srcProvider.get().asFile
+        val outputDirectory = outputDirectoryProvider.get().asFile
+        val src = listOf(
+            outputDirectory.resolve("androidApp-release.apk"),
+            outputDirectory.resolve("androidApp-release-unsigned.apk")
+        ).firstOrNull { it.exists() }
         val dst = dstProvider.get().asFile
-        if (src.exists()) {
+        if (src != null) {
             src.copyTo(dst, overwrite = true)
             println("APK copied and renamed to: ${dst.absolutePath}")
         } else {
-            println("Warning: Release APK not found at ${src.absolutePath}")
+            println("Warning: Release APK not found in ${outputDirectory.absolutePath}")
         }
     }
 }

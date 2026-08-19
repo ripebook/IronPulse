@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import com.example.gym.core.util.currentTimeMillis
+import com.example.gym.domain.repository.RepositoryResult
 
 data class SettingsUiState(
     val routines: List<Routine> = emptyList(),
@@ -161,14 +162,21 @@ class SettingsViewModel(
     fun importRoutinesJson(jsonStr: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
             try {
-                val imported = com.example.gym.data.serialization.RoutineSerializer.deserializeData(jsonStr)
+                val imported = com.example.gym.data.serialization.RoutineSerializer.deserializeValidatedData(jsonStr)
                 if (imported.strengthRoutines.isEmpty() && imported.cardioRoutines.isEmpty()) {
-                    onError("El archivo JSON no contiene rutinas válidas.")
+                    onError(
+                        if (_uiState.value.appLanguage == "en") {
+                            "The JSON file does not contain valid routines."
+                        } else {
+                            "El archivo JSON no contiene rutinas válidas."
+                        }
+                    )
                     return@launch
                 }
 
                 val existingStrength = routineRepository.getRoutines().first()
                 val existingStrengthIds = existingStrength.associateBy { it.id }
+                val resolvedStrengthRoutines = mutableListOf<Routine>()
 
                 imported.strengthRoutines.forEach { routine ->
                     val tempDays = routine.days.map { day ->
@@ -188,7 +196,9 @@ class SettingsViewModel(
                                 }
                             } else if (hasIsSupersetFlag) {
                                 val nextEx = exercises.getOrNull(exIdx + 1)
-                                val nextHasSuperset = nextEx != null && (nextEx.isSuperset == true || !nextEx.supersetGroupId.isNullOrBlank())
+                                val nextHasSuperset = nextEx != null &&
+                                    nextEx.supersetGroupId.isNullOrBlank() &&
+                                    nextEx.isSuperset == true
                                 if (currentSequentialSupersetId != null) {
                                     val currentId = currentSequentialSupersetId
                                     if (!nextHasSuperset) {
@@ -271,7 +281,9 @@ class SettingsViewModel(
                                 }
                             } else if (hasIsSupersetFlag) {
                                 val nextEx = exercises.getOrNull(exIdx + 1)
-                                val nextHasSuperset = nextEx != null && (nextEx.isSuperset == true || !nextEx.supersetGroupId.isNullOrBlank())
+                                val nextHasSuperset = nextEx != null &&
+                                    nextEx.supersetGroupId.isNullOrBlank() &&
+                                    nextEx.isSuperset == true
                                 
                                 if (currentSequentialSupersetId != null) {
                                     val currentId = currentSequentialSupersetId
@@ -325,15 +337,12 @@ class SettingsViewModel(
                         updatedAt = updatedAt
                     )
 
-                    if (idConflict) {
-                    } else if (!routine.id.isBlank()) {
-                        routineRepository.deleteRoutine(routine.id)
-                    }
-                    routineRepository.createRoutine(resolvedRoutine)
+                    resolvedStrengthRoutines += resolvedRoutine
                 }
 
                 val existingCardio = routineRepository.getCardioRoutines().first()
                 val existingCardioIds = existingCardio.associateBy { it.id }
+                val resolvedCardioRoutines = mutableListOf<CardioRoutine>()
 
                 imported.cardioRoutines.forEach { routine ->
                     val exactMatch = existingCardio.find { cardioRoutinesHaveSameContent(it, routine) }
@@ -368,11 +377,7 @@ class SettingsViewModel(
                         ex.copy(id = exId, order = order)
                     }
 
-                    val totalDuration = if (routine.totalDurationSeconds == 0) {
-                        newExercises.sumOf { it.durationSeconds }
-                    } else {
-                        routine.totalDurationSeconds
-                    }
+                    val totalDuration = newExercises.sumOf { it.durationSeconds }
 
                     val resolvedRoutine = routine.copy(
                         id = newId,
@@ -381,16 +386,26 @@ class SettingsViewModel(
                         totalDurationSeconds = totalDuration
                     )
 
-                    if (idConflict) {
-                    } else if (!routine.id.isBlank()) {
-                        routineRepository.deleteCardioRoutine(routine.id)
-                    }
-                    routineRepository.createCardioRoutine(resolvedRoutine)
+                    resolvedCardioRoutines += resolvedRoutine
                 }
 
-                onSuccess()
+                when (
+                    val result = routineRepository.replaceAllRoutines(
+                        existingStrength + resolvedStrengthRoutines,
+                        existingCardio + resolvedCardioRoutines
+                    )
+                ) {
+                    is RepositoryResult.Success -> onSuccess()
+                    is RepositoryResult.Failure -> onError(result.error.technicalMessage)
+                }
             } catch (e: Exception) {
-                onError("Error al importar: ${e.message ?: "Formato de archivo inválido"}")
+                val fallback = if (_uiState.value.appLanguage == "en") {
+                    "Invalid file format"
+                } else {
+                    "Formato de archivo inválido"
+                }
+                val prefix = if (_uiState.value.appLanguage == "en") "Import error" else "Error al importar"
+                onError("$prefix: ${e.message ?: fallback}")
             }
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +39,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 
 import com.example.gym.core.util.LocalStrings
+import com.example.gym.core.util.rememberTimerNotificationPermissionController
 
 @Composable
 fun SettingsScreen(
@@ -54,6 +56,7 @@ fun SettingsScreen(
     val routinesJson = remember(uiState.routines, uiState.cardioRoutines) { viewModel.getRoutinesJson() }
     var notificationMessage by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
+    val notificationPermission = rememberTimerNotificationPermissionController()
 
     val backStackEntry = navController.currentBackStackEntryAsState().value
     LaunchedEffect(backStackEntry) {
@@ -338,6 +341,24 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+
+            item {
+                PreferenceItem(
+                    icon = Icons.Filled.Notifications,
+                    title = if (strings is com.example.gym.core.util.Strings.English) "Timer notifications" else "Notificaciones del temporizador",
+                    subtitle = if (notificationPermission.permissionGranted) {
+                        if (strings is com.example.gym.core.util.Strings.English) "Allowed" else "Permitidas"
+                    } else {
+                        if (strings is com.example.gym.core.util.Strings.English) "Open system settings to enable them" else "Ábrelas en los ajustes del sistema"
+                    },
+                    onClick = notificationPermission::openSettings,
+                    trailing = {
+                        IconButton(onClick = notificationPermission::openSettings) {
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
             }
 
 

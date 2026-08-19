@@ -25,6 +25,4 @@ sealed class Screen(val route: String) {
     data object EditCardioRoutine : Screen("settings/cardio/{routineId}") {
         fun createRoute(routineId: String) = "settings/cardio/$routineId"
     }
-
-    data object ExportImport : Screen("settings/export-import")
 }

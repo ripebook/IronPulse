@@ -17,12 +17,14 @@ import androidx.navigation.compose.composable
 import androidx.savedstate.read
 import com.example.gym.feature.calendar.CalendarScreen
 import com.example.gym.feature.cardio.CardioSelectionScreen
+import com.example.gym.feature.cardio.CardioWorkoutScreen
 import com.example.gym.feature.dashboard.DashboardScreen
 import com.example.gym.feature.settings.SettingsScreen
 import com.example.gym.feature.settings.CreateEditRoutineScreen
 import com.example.gym.feature.settings.CreateEditCardioScreen
 import com.example.gym.feature.strength.StrengthWorkoutScreen
 import com.example.gym.feature.strength.StrengthSelectionScreen
+import com.example.gym.domain.model.StrengthWorkoutSnapshot
 
 @Composable
 fun NavGraph(
@@ -53,6 +55,14 @@ fun NavGraph(
                 },
                 onNavigateToCardio = {
                     navController.navigate(Screen.CardioSelection.route)
+                },
+                onContinueActiveWorkout = { active ->
+                    val route = if (active is StrengthWorkoutSnapshot) {
+                        Screen.StrengthWorkout.createRoute(active.routineId)
+                    } else {
+                        Screen.CardioWorkout.createRoute(active.routineId)
+                    }
+                    navController.navigate(route) { launchSingleTop = true }
                 }
             )
         }
@@ -178,7 +188,17 @@ fun NavGraph(
         ) {
             CardioSelectionScreen(
                 onBack = { navController.popBackStack() },
-                onStartWorkout = {  }
+                onStartWorkout = { routineId ->
+                    navController.navigate(Screen.CardioWorkout.createRoute(routineId))
+                }
+            )
+        }
+
+        composable(route = Screen.CardioWorkout.route) { backStackEntry ->
+            val routineId = backStackEntry.arguments?.read { getString("routineId") } ?: ""
+            CardioWorkoutScreen(
+                routineId = routineId,
+                onBack = { navController.popBackStack() }
             )
         }
     }

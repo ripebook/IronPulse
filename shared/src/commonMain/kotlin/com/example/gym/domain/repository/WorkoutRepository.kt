@@ -9,7 +9,8 @@ interface WorkoutRepository {
     fun getWorkoutsByDate(dateEpochMillis: Long): Flow<List<WorkoutSession>>
     fun getWorkoutDays(): Flow<Set<Long>>
     fun getUserProgress(): Flow<UserProgress>
-    suspend fun saveWorkoutSession(session: WorkoutSession)
+    fun getLastError(): Flow<RepositoryError?>
+    suspend fun saveWorkoutSession(session: WorkoutSession): RepositoryResult<Unit>
     fun getUserName(): Flow<String>
     suspend fun updateUserName(name: String)
     fun getShowBodyHighlight(): Flow<Boolean>
@@ -18,4 +19,3 @@ interface WorkoutRepository {
     suspend fun updateAppLanguage(lang: String)
     suspend fun clearAllData()
 }
-

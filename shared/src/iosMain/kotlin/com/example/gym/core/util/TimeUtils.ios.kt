@@ -52,10 +52,12 @@ actual fun getDaysInMonth(year: Int, month: Int): Int {
 
 actual fun getDayOfWeek(year: Int, month: Int, day: Int): Int {
     val calendar = NSCalendar.currentCalendar
+    val safeMonth = month.coerceIn(1, 12)
+    val safeDay = day.coerceIn(1, getDaysInMonth(year, safeMonth))
     val components = platform.Foundation.NSDateComponents().apply {
         this.year = year.toLong()
-        this.month = month.toLong()
-        this.day = day.toLong()
+        this.month = safeMonth.toLong()
+        this.day = safeDay.toLong()
     }
     val date = calendar.dateFromComponents(components) ?: return 1
     val dayOfWeek = calendar.component(platform.Foundation.NSCalendarUnitWeekday, fromDate = date).toInt()
@@ -73,10 +75,12 @@ actual fun getDayOfWeek(year: Int, month: Int, day: Int): Int {
 
 actual fun getEpochMillisForDay(year: Int, month: Int, day: Int): Long {
     val calendar = NSCalendar.currentCalendar
+    val safeMonth = month.coerceIn(1, 12)
+    val safeDay = day.coerceIn(1, getDaysInMonth(year, safeMonth))
     val components = platform.Foundation.NSDateComponents().apply {
         this.year = year.toLong()
-        this.month = month.toLong()
-        this.day = day.toLong()
+        this.month = safeMonth.toLong()
+        this.day = safeDay.toLong()
         this.hour = 0
         this.minute = 0
         this.second = 0

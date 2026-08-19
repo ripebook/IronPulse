@@ -9,3 +9,13 @@ actual fun saveStringData(key: String, value: String) {
 actual fun getStringData(key: String): String? {
     return NSUserDefaults.standardUserDefaults.stringForKey(key)
 }
+
+actual fun saveStringDataAtomically(key: String, value: String): Boolean {
+    NSUserDefaults.standardUserDefaults.setObject(value, forKey = key)
+    return NSUserDefaults.standardUserDefaults.synchronize()
+}
+
+actual fun removeStringDataAtomically(key: String): Boolean {
+    NSUserDefaults.standardUserDefaults.removeObjectForKey(key)
+    return NSUserDefaults.standardUserDefaults.synchronize()
+}

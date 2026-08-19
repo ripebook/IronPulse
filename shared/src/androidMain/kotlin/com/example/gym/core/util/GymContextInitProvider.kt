@@ -29,17 +29,16 @@ class GymContextInitProvider : ContentProvider() {
             override fun onActivityStarted(activity: Activity) {
                 startedActivities++
                 if (startedActivities == 1) {
-                    // La app pasó a primer plano: quitamos la notificación en curso
-                    TimerNotificationManager.cancelActiveNotificationOnly()
+                    WorkoutTimerService.setAppVisible(appContext, true)
+                    appContext?.let(TimerNotificationManager::cancelAll)
                 }
             }
             override fun onActivityResumed(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {
-                startedActivities--
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
                 if (startedActivities == 0) {
-                    // La app pasó a segundo plano: si hay un temporizador activo, mostramos la notificación
-                    TimerNotificationManager.showActiveNotificationIfRunning()
+                    WorkoutTimerService.setAppVisible(appContext, false)
                 }
             }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}

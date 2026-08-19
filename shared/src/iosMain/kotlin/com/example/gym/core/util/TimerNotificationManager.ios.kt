@@ -21,7 +21,7 @@ actual object TimerNotificationManager {
 
         val content = UNMutableNotificationContent().apply {
             setTitle(title)
-            setBody("¡Tiempo completado!")
+            setBody(if (getStringData("app_language") == "en") "Time completed" else "Tiempo completado")
             setSound(UNNotificationSound.defaultSound())
         }
 

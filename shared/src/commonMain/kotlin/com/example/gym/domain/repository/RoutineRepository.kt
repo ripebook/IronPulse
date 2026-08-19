@@ -15,8 +15,13 @@ interface RoutineRepository {
 
     fun getCardioRoutines(): Flow<List<CardioRoutine>>
     fun getCardioRoutineById(id: String): Flow<CardioRoutine?>
+    fun getLastError(): Flow<RepositoryError?>
     suspend fun createCardioRoutine(routine: CardioRoutine)
     suspend fun updateCardioRoutine(routine: CardioRoutine)
     suspend fun deleteCardioRoutine(id: String)
+    suspend fun replaceAllRoutines(
+        strengthRoutines: List<Routine>,
+        cardioRoutines: List<CardioRoutine>
+    ): RepositoryResult<Unit>
     suspend fun clearAllData()
 }

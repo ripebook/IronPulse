@@ -42,6 +42,11 @@ import com.example.gym.domain.model.CardioExerciseType
 import com.example.gym.domain.model.CardioRoutine
 import com.example.gym.core.util.BackHandler
 import com.example.gym.core.util.formatDuration
+import com.example.gym.core.util.KeepScreenOn
+import com.example.gym.core.util.getStringData
+import com.example.gym.core.util.saveStringDataAtomically
+import com.example.gym.core.util.rememberTimerNotificationPermissionController
+import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -52,32 +57,171 @@ fun CardioSelectionScreen(
 ) {
     val strings = LocalStrings.current
     val uiState by viewModel.uiState.collectAsState()
+    val notificationPermission = rememberTimerNotificationPermissionController()
+    var permissionExplained by remember {
+        mutableStateOf(getStringData("timer_notification_permission_explained") == "true")
+    }
+    var pendingRoutineId by remember { mutableStateOf<String?>(null) }
+    CardioSelectionContent(
+        routines = uiState.availableRoutines,
+        isLoading = uiState.isLoading,
+        onSelectRoutine = { routineId ->
+            if (notificationPermission.permissionRequired && !permissionExplained) {
+                pendingRoutineId = routineId
+            } else {
+                onStartWorkout(routineId)
+            }
+        },
+        onBack = onBack
+    )
 
-    if (uiState.isWorkoutStarted && !uiState.isFinished) {
-        CardioWorkoutContent(
-            uiState = uiState,
-            onPause = { viewModel.togglePause() },
-            onAddFiveSeconds = { viewModel.addFiveSeconds() },
-            onSkipWarmup = { viewModel.skipWarmup() },
-            onChangeExercise = { viewModel.changeExercise() },
-            onFinish = { viewModel.finishWorkout() },
-            onBack = { viewModel.resetSelection() }
+    if (pendingRoutineId != null) {
+        AlertDialog(
+            onDismissRequest = {
+                permissionExplained = true
+                saveStringDataAtomically("timer_notification_permission_explained", "true")
+                pendingRoutineId?.let(onStartWorkout)
+                pendingRoutineId = null
+            },
+            title = { Text(if (strings is Strings.English) "Timer notifications" else "Notificaciones del temporizador") },
+            text = {
+                Text(
+                    if (strings is Strings.English) {
+                        "Allow notifications so IronPulse can show the active timer and alert you when it finishes in the background."
+                    } else {
+                        "Permite las notificaciones para ver el temporizador activo y recibir el aviso cuando termine en segundo plano."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    permissionExplained = true
+                    saveStringDataAtomically("timer_notification_permission_explained", "true")
+                    notificationPermission.requestPermission()
+                    pendingRoutineId?.let(onStartWorkout)
+                    pendingRoutineId = null
+                }) {
+                    Text(if (strings is Strings.English) "Continue" else "Continuar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    permissionExplained = true
+                    saveStringDataAtomically("timer_notification_permission_explained", "true")
+                    pendingRoutineId?.let(onStartWorkout)
+                    pendingRoutineId = null
+                }) {
+                    Text(if (strings is Strings.English) "Not now" else "Ahora no")
+                }
+            }
         )
-    } else if (uiState.isFinished) {
-        CardioFinishedContent(
-            routineName = uiState.selectedRoutine?.name ?: "",
+    }
+}
+
+@Composable
+fun CardioWorkoutScreen(
+    routineId: String,
+    onBack: () -> Unit,
+    viewModel: CardioViewModel = koinViewModel()
+) {
+    val strings = LocalStrings.current
+    val uiState by viewModel.uiState.collectAsState()
+
+    KeepScreenOn(uiState.isWorkoutStarted)
+
+    LaunchedEffect(routineId) {
+        viewModel.selectRoutine(routineId)
+    }
+
+    LaunchedEffect(viewModel) {
+        while (true) {
+            viewModel.refreshTimerDisplay()
+            delay(1_000L)
+        }
+    }
+
+    if (uiState.replacementRequired) {
+        AlertDialog(
+            onDismissRequest = {
+                viewModel.dismissReplacement()
+                onBack()
+            },
+            title = { Text(if (strings is Strings.English) "Replace active workout?" else "¿Reemplazar entrenamiento activo?") },
+            text = {
+                Text(
+                    if (strings is Strings.English) {
+                        "Starting this routine will discard the active workout and its timer."
+                    } else {
+                        "Iniciar esta rutina descartará el entrenamiento activo y su temporizador."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.confirmReplacement() }) {
+                    Text(if (strings is Strings.English) "Replace" else "Reemplazar", color = CardioRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    viewModel.dismissReplacement()
+                    onBack()
+                }) {
+                    Text(strings.cancelButton)
+                }
+            }
+        )
+        return
+    }
+
+    if (uiState.persistenceError != null) {
+        AlertDialog(
+            onDismissRequest = onBack,
+            title = { Text(if (strings is Strings.English) "Workout not saved" else "No se guardó el entrenamiento") },
+            text = {
+                Text(
+                    if (strings is Strings.English) {
+                        "Your completed intervals are still available. Retry saving now or return home and try again later."
+                    } else {
+                        "Tus intervalos completados siguen disponibles. Reintenta guardarlos ahora o vuelve a Inicio para intentarlo después."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::retryCompletion) {
+                    Text(if (strings is Strings.English) "Retry" else "Reintentar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onBack) {
+                    Text(if (strings is Strings.English) "Later" else "Después")
+                }
+            }
+        )
+    }
+
+    when {
+        uiState.isFinished -> CardioFinishedContent(
+            routineName = uiState.selectedRoutine?.name.orEmpty(),
             onDone = {
                 viewModel.resetSelection()
                 onBack()
             }
         )
-    } else {
-        CardioSelectionContent(
-            routines = uiState.availableRoutines,
-            isLoading = uiState.isLoading,
-            onSelectRoutine = { viewModel.selectRoutine(it) },
-            onBack = onBack
+        uiState.isWorkoutStarted -> CardioWorkoutContent(
+            uiState = uiState,
+            onPause = viewModel::togglePause,
+            onAddFiveSeconds = viewModel::addFiveSeconds,
+            onSkipWarmup = viewModel::skipWarmup,
+            onChangeExercise = viewModel::changeExercise,
+            onFinish = viewModel::finishWorkout,
+            onBack = {
+                viewModel.discardWorkout()
+                onBack()
+            }
         )
+        else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 

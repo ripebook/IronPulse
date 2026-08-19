@@ -12,11 +12,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +36,8 @@ import com.example.gym.core.theme.*
 import com.example.gym.core.components.ResponsiveContainer
 import com.example.gym.domain.model.CardioRoutine
 import com.example.gym.domain.model.Routine
+import com.example.gym.domain.model.ActiveWorkoutSnapshot
+import com.example.gym.domain.model.StrengthWorkoutSnapshot
 import com.example.gym.feature.dashboard.components.BodyHeatMap
 import org.koin.compose.viewmodel.koinViewModel
 import com.example.gym.core.util.LocalStrings
@@ -46,11 +50,13 @@ fun DashboardScreen(
     resetScrollKey: Int,
     onNavigateToStrength: () -> Unit,
     onNavigateToCardio: () -> Unit,
+    onContinueActiveWorkout: (ActiveWorkoutSnapshot) -> Unit,
     viewModel: DashboardViewModel = koinViewModel()
 ) {
     val strings = LocalStrings.current
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
+    var showDiscardDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(resetScrollKey) {
         if (resetScrollKey > 0) {
@@ -91,6 +97,16 @@ fun DashboardScreen(
 
             GreetingSection(userName = uiState.userName, strings = strings)
 
+            uiState.activeWorkout?.let { active ->
+                Spacer(Modifier.height(16.dp))
+                ActiveWorkoutCard(
+                    snapshot = active,
+                    onContinue = { onContinueActiveWorkout(active) },
+                    onDiscard = { showDiscardDialog = true },
+                    strings = strings
+                )
+            }
+
             Spacer(Modifier.height(20.dp))
 
             ProgressSection(
@@ -130,7 +146,91 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.navigationBarsPadding().height(100.dp))
         }
     }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(if (strings is Strings.English) "Discard active workout?" else "¿Descartar entrenamiento activo?") },
+            text = {
+                Text(
+                    if (strings is Strings.English) {
+                        "Your current progress and timer will be removed."
+                    } else {
+                        "Se eliminarán el progreso y el temporizador actuales."
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDiscardDialog = false
+                    viewModel.discardActiveWorkout()
+                }) {
+                    Text(if (strings is Strings.English) "Discard" else "Descartar", color = CardioRed)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(strings.cancelButton)
+                }
+            }
+        )
+    }
 }
+}
+
+@Composable
+private fun ActiveWorkoutCard(
+    snapshot: ActiveWorkoutSnapshot,
+    onContinue: () -> Unit,
+    onDiscard: () -> Unit,
+    strings: Strings
+) {
+    val kind = if (snapshot is StrengthWorkoutSnapshot) {
+        if (strings is Strings.English) "Strength" else "Fuerza"
+    } else {
+        "Cardio"
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = androidx.compose.ui.graphics.RectangleShape,
+        border = BorderStroke(1.dp, GymGreen.copy(alpha = 0.7f)),
+        colors = CardDefaults.cardColors(containerColor = DarkCard)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = if (strings is Strings.English) "ACTIVE WORKOUT" else "ENTRENAMIENTO ACTIVO",
+                style = MaterialTheme.typography.labelMedium,
+                color = GymGreen,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = snapshot.routineName,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = kind,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onContinue, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (strings is Strings.English) "Continue" else "Continuar")
+                }
+                OutlinedButton(onClick = onDiscard) {
+                    Icon(Icons.Filled.DeleteOutline, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (strings is Strings.English) "Discard" else "Descartar")
+                }
+            }
+        }
+    }
 }
 
 
@@ -180,7 +280,7 @@ private fun ProgressSection(
         )
         StatCard(
             modifier = Modifier.weight(1f),
-            icon = Icons.Filled.TrendingUp,
+            icon = Icons.AutoMirrored.Filled.TrendingUp,
             value = "$thisWeekWorkouts",
             label = strings.statWeek,
             color = GymGreen
